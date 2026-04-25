@@ -1,18 +1,20 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from threading import Lock
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from backend.schemas.growth import SessionData
 
-DEFAULT_FILENAME = Path(__file__).resolve().parent / "sessions.json"
+STORE_PATH = Path(__file__).resolve().parent / "sessions.json"
 
 
 class SessionStore:
     def __init__(self, file_path: Path | str | None = None) -> None:
-        self._file_path = Path(file_path) if file_path else DEFAULT_FILENAME
+        self._file_path = Path(file_path) if file_path else STORE_PATH
         self._lock = Lock()
         self._file_path.parent.mkdir(parents=True, exist_ok=True)
         if not self._file_path.exists():
@@ -101,3 +103,36 @@ class SessionStore:
     def _looks_like_growth_session(session: Dict[str, Any]) -> bool:
         required_fields = {"patient_id", "tone_score", "avoidance_score"}
         return required_fields.issubset(session.keys())
+
+
+def save_session(patient_id: str, session_data: dict) -> str:
+    store = SessionStore(STORE_PATH)
+    record = {
+        "session_id": str(uuid4()),
+        "session_date": datetime.utcnow().isoformat(),
+        "patient_id": patient_id,
+        **session_data,
+    }
+    store.add_session(record)
+    return record["session_id"]
+
+
+def get_history(patient_id: str, limit: int = 5) -> List[dict]:
+    store = SessionStore(STORE_PATH)
+    sessions = store.get_sessions_by_patient(patient_id)
+    return sessions[-limit:]
+
+
+def get_latest_growth_delta(patient_id: str) -> Optional[dict]:
+    history = get_history(patient_id, limit=1)
+    if history:
+        return history[-1].get("growth_delta")
+    return None
+
+
+def delete_patient_data(patient_id: str) -> None:
+    store = SessionStore(STORE_PATH)
+    with store._lock:
+        data = store._read_data()
+        data.pop(patient_id, None)
+        store._write_data(data)

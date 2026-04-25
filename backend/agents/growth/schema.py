@@ -1,43 +1,26 @@
-from datetime import date
-from typing import List, Optional
-
 from pydantic import BaseModel, Field
+from typing import Optional
 
 
-class GrowthSessionData(BaseModel):
-    patient_id: str
+class SessionRecord(BaseModel):
     session_id: str
-    date: date
-    topics: List[str] = Field(default_factory=list)
-    tone: str
-    avoidance: str
-    progress_markers: List[str] = Field(default_factory=list)
-    notes: Optional[str] = None
+    session_date: str
+    surface_topics: list[str]
+    analyst_read: str
+    tone_marker: str
+    avoidance_flags: list[str]
+    growth_delta: Optional[dict] = None
 
 
 class PatientGrowthCard(BaseModel):
-    patient_id: str
-    session_count: int
-    recurring_topics: List[str]
-    tone_trend: str
-    avoidance_evolution: str
-    progress_markers: List[str]
-    summary: str
+    streak_themes: list[str] = Field(..., description="Topics appearing repeatedly across sessions")
+    tone_trend: str = Field(..., description="Directional change in emotional tone")
+    progress_markers: list[str] = Field(..., description="Concrete observable changes over time")
+    weekly_affirmation: str = Field(..., description="One sentence acknowledging the patient's growth")
 
 
 class TherapistPatternBrief(BaseModel):
-    patient_id: str
-    top_patterns: List[str]
-    suggestions: List[str]
-    brief: str
-
-
-class GrowthDelta(BaseModel):
-    patient_id: str
-    from_date: Optional[date]
-    to_date: Optional[date]
-    tone_change: str
-    avoidance_change: str
-    new_topics: List[str]
-    progress_markers_added: List[str]
-    delta_summary: str
+    recurring_concerns: list[str] = Field(..., description="Topics flagged across 2+ sessions")
+    avoidance_evolution: str = Field(..., description="Has patient started engaging with previously avoided topics?")
+    tone_trajectory: str = Field(..., description="Directional change in emotional tone over recent sessions")
+    clinical_flag: Optional[str] = Field(None, description="Any pattern warranting clinical attention")
